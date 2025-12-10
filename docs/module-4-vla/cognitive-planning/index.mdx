@@ -1,0 +1,433 @@
+---
+sidebar_position: 2
+title: 'Cognitive Planning with LLMs'
+---
+
+# Cognitive Planning with LLMs
+
+## Introduction to Large Language Models in Robotics
+
+Large Language Models (LLMs) have emerged as powerful tools for cognitive planning in robotics. These models can understand natural language commands, reason about complex tasks, generate detailed action plans, and adapt to dynamic environments. When integrated with robotic systems, LLMs serve as high-level cognitive controllers that bridge human intent and robot execution.
+
+## LLM Architecture for Robotics
+
+### Transformer-Based Models
+Modern LLMs are built on transformer architectures that provide:
+- **Attention Mechanisms**: Focus on relevant information
+- **Context Understanding**: Long-term memory of conversation context
+- **Reasoning Capabilities**: Chain-of-thought reasoning
+- **Multi-modal Integration**: Text, vision, and action understanding
+
+### Popular Models for Robotics
+- **GPT-4**: General-purpose reasoning with API access
+- **Claude**: Advanced reasoning with long context windows
+- **Llama**: Open-source models for on-premises deployment
+- **PaLM-E**: Google's embodied multimodal model
+- **RT-2**: Robot Transformer 2 for vision-language-action
+
+## Cognitive Planning Framework
+
+### Hierarchical Task Planning
+LLMs enable hierarchical planning:
+- **High-level goals**: Natural language task specification
+- **Sub-task decomposition**: Breaking complex tasks into simpler actions
+- **Action sequences**: Detailed step-by-step execution plans
+- **Monitoring and adaptation**: Real-time plan adjustment
+
+### Example Planning Architecture
+```python
+import openai
+from dataclasses import dataclass
+from typing import List, Dict, Any
+import json
+
+@dataclass
+class RobotAction:
+    action_type: str
+    parameters: Dict[str, Any]
+    description: str
+
+@dataclass
+class TaskPlan:
+    goal: str
+    subtasks: List[str]
+    action_sequence: List[RobotAction]
+    success_criteria: List[str]
+
+class LLMCognitivePlanner:
+    def __init__(self, api_key: str, model: str = "gpt-4"):
+        self.client = openai.OpenAI(api_key=api_key)
+        self.model = model
+        self.system_prompt = """
+        You are a cognitive planning assistant for a robot. Your role is to:
+        1. Decompose high-level goals into executable action sequences
+        2. Consider environmental constraints and safety requirements
+        3. Generate detailed, step-by-step plans
+        4. Include success criteria for each plan
+        5. Account for potential failures and recovery strategies
+        """
+
+    def plan_task(self, goal: str, environment_state: Dict) -> TaskPlan:
+        prompt = f"""
+        Goal: {goal}
+        Environment State: {json.dumps(environment_state, indent=2)}
+
+        Generate a detailed task plan with:
+        1. Main goal decomposition
+        2. Sub-tasks in order of execution
+        3. Specific robot actions with parameters
+        4. Success criteria for the overall task
+
+        Format your response as JSON with keys: goal, subtasks, action_sequence, success_criteria
+        Each action in action_sequence should have: action_type, parameters, description
+        """
+
+        response = self.client.chat.completions.create(
+            model=self.model,
+            messages=[
+                {"role": "system", "content": self.system_prompt},
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.1,
+            response_format={"type": "json_object"}
+        )
+
+        plan_data = json.loads(response.choices[0].message.content)
+        return TaskPlan(**plan_data)
+```
+
+## Integration with Robot Control Systems
+
+### ROS 2 Integration
+```python
+import rclpy
+from rclpy.node import Node
+from std_msgs.msg import String
+from geometry_msgs.msg import Pose
+from action_msgs.msg import GoalStatus
+
+class LLMPlanningNode(Node):
+    def __init__(self):
+        super().__init__('llm_planning_node')
+
+        # Initialize LLM planner
+        self.planner = LLMCognitivePlanner(api_key=self.get_parameter('openai_api_key').value)
+
+        # Subscribers
+        self.command_sub = self.create_subscription(
+            String, 'high_level_commands', self.command_callback, 10)
+
+        self.state_sub = self.create_subscription(
+            String, 'environment_state', self.state_callback, 10)
+
+        # Publishers
+        self.action_pub = self.create_publisher(String, 'robot_actions', 10)
+        self.status_pub = self.create_publisher(String, 'planning_status', 10)
+
+        # Store current environment state
+        self.environment_state = {}
+        self.current_plan = None
+
+        self.get_logger().info('LLM Planning Node initialized')
+
+    def command_callback(self, msg):
+        command = msg.data
+
+        # Get current environment state
+        env_state = self.get_environment_state()
+
+        try:
+            # Generate plan using LLM
+            plan = self.planner.plan_task(command, env_state)
+            self.current_plan = plan
+
+            # Execute the plan
+            self.execute_plan(plan)
+
+        except Exception as e:
+            self.get_logger().error(f'Planning failed: {e}')
+            self.publish_status(f'Planning failed: {e}')
+
+    def execute_plan(self, plan: TaskPlan):
+        self.publish_status(f'Executing plan: {plan.goal}')
+
+        for i, action in enumerate(plan.action_sequence):
+            self.publish_status(f'Executing action {i+1}/{len(plan.action_sequence)}: {action.description}')
+
+            # Convert action to ROS message and publish
+            action_msg = String()
+            action_msg.data = json.dumps({
+                'action_type': action.action_type,
+                'parameters': action.parameters,
+                'plan_step': i + 1
+            })
+
+            self.action_pub.publish(action_msg)
+
+            # Wait for action completion
+            if not self.wait_for_action_completion():
+                self.publish_status('Action failed, replanning...')
+                break
+
+    def get_environment_state(self) -> Dict:
+        # Integrate with perception systems
+        # This could include object detection, localization, etc.
+        return self.environment_state
+
+    def wait_for_action_completion(self) -> bool:
+        # Implement action monitoring
+        # Return True if action completes successfully
+        # Return False if action fails
+        pass
+
+    def publish_status(self, status: str):
+        status_msg = String()
+        status_msg.data = status
+        self.status_pub.publish(status_msg)
+```
+
+## Context and Memory Management
+
+### Long-term Memory
+LLMs can maintain context across multiple interactions:
+```python
+class ContextManager:
+    def __init__(self, max_context_length: int = 4096):
+        self.conversation_history = []
+        self.object_memory = {}  # Remember detected objects
+        self.location_memory = {}  # Remember locations
+        self.max_context_length = max_context_length
+
+    def add_interaction(self, user_input: str, robot_response: str):
+        interaction = {
+            'user': user_input,
+            'robot': robot_response,
+            'timestamp': time.time()
+        }
+        self.conversation_history.append(interaction)
+
+        # Trim history if too long
+        while self.get_context_length() > self.max_context_length:
+            self.conversation_history.pop(0)
+
+    def get_context_prompt(self) -> str:
+        context = "Conversation History:\n"
+        for i, interaction in enumerate(self.conversation_history[-5:]):  # Last 5 interactions
+            context += f"Turn {i+1}: User: {interaction['user']}\n"
+            context += f"Robot: {interaction['robot']}\n\n"
+
+        context += "Environment Objects:\n"
+        for obj_name, obj_info in self.object_memory.items():
+            context += f"- {obj_name}: {obj_info}\n"
+
+        return context
+
+    def update_object_memory(self, objects: List[Dict]):
+        for obj in objects:
+            self.object_memory[obj['name']] = {
+                'location': obj['location'],
+                'properties': obj['properties'],
+                'last_seen': time.time()
+            }
+```
+
+## Multimodal Integration
+
+### Vision-Language Integration
+LLMs can process visual information along with text:
+```python
+import base64
+from PIL import Image
+import io
+
+class MultimodalPlanner:
+    def __init__(self, model="gpt-4-vision-preview"):
+        self.model = model
+        self.client = openai.OpenAI()
+
+    def plan_with_vision(self, goal: str, image: Image, environment_state: Dict):
+        # Convert image to base64
+        buffer = io.BytesIO()
+        image.save(buffer, format="JPEG")
+        image_base64 = base64.b64encode(buffer.getvalue()).decode()
+
+        response = self.client.chat.completions.create(
+            model=self.model,
+            messages=[
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": f"Goal: {goal}\n\nEnvironment State: {environment_state}"},
+                        {
+                            "type": "image_url",
+                            "image_url": {
+                                "url": f"data:image/jpeg;base64,{image_base64}"
+                            }
+                        },
+                        {
+                            "type": "text",
+                            "text": "Based on the image and goal, generate a detailed action plan. "
+                                    "Consider the objects visible in the image and their spatial relationships."
+                        }
+                    ]
+                }
+            ],
+            max_tokens=1000
+        )
+
+        return response.choices[0].message.content
+```
+
+## Reasoning and Problem Solving
+
+### Chain-of-Thought Reasoning
+LLMs can show their reasoning process:
+```python
+def detailed_reasoning_plan(self, goal: str, environment: Dict) -> Dict:
+    prompt = f"""
+    Goal: {goal}
+    Environment: {environment}
+
+    Think step by step:
+    1. What is the current situation?
+    2. What needs to be accomplished?
+    3. What are the constraints and obstacles?
+    4. What is the sequence of actions needed?
+    5. What could go wrong and how to handle it?
+
+    Provide your reasoning and then the final plan.
+    """
+
+    response = self.client.chat.completions.create(
+        model=self.model,
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.1
+    )
+
+    full_response = response.choices[0].message.content
+
+    # Extract the plan from the reasoning
+    plan = self.extract_plan_from_reasoning(full_response)
+    return {
+        'reasoning': full_response,
+        'plan': plan
+    }
+```
+
+## Safety and Validation
+
+### Plan Validation
+Before executing LLM-generated plans:
+```python
+class PlanValidator:
+    def __init__(self):
+        self.safety_rules = [
+            self.check_collision_avoidance,
+            self.check_manipulation_limits,
+            self.check_navigation_feasibility,
+            self.check_object_affordances
+        ]
+
+    def validate_plan(self, plan: TaskPlan, robot_capabilities: Dict) -> Dict:
+        validation_results = {
+            'is_valid': True,
+            'issues': [],
+            'suggestions': []
+        }
+
+        for rule in self.safety_rules:
+            result = rule(plan, robot_capabilities)
+            if not result['valid']:
+                validation_results['is_valid'] = False
+                validation_results['issues'].append(result['issue'])
+                if 'suggestion' in result:
+                    validation_results['suggestions'].append(result['suggestion'])
+
+        return validation_results
+
+    def check_collision_avoidance(self, plan: TaskPlan, capabilities: Dict) -> Dict:
+        # Check if planned actions might cause collisions
+        # Return result with 'valid', 'issue', and optional 'suggestion' keys
+        pass
+
+    def check_manipulation_limits(self, plan: TaskPlan, capabilities: Dict) -> Dict:
+        # Verify manipulation actions are within robot capabilities
+        pass
+```
+
+## Advanced Planning Concepts
+
+### Reactive Planning
+LLMs can adapt plans based on feedback:
+```python
+class ReactivePlanner:
+    def __init__(self):
+        self.original_plan = None
+        self.current_step = 0
+        self.feedback_history = []
+
+    def handle_execution_feedback(self, feedback: Dict):
+        if feedback['status'] == 'failure':
+            # Report failure to LLM and request replanning
+            replan_prompt = f"""
+            Original goal: {self.original_plan.goal}
+            Failed action: {self.original_plan.action_sequence[self.current_step]}
+            Failure reason: {feedback['reason']}
+            Current state: {feedback['state']}
+
+            Please generate a new plan considering the failure and current state.
+            """
+
+            new_plan = self.llm.generate_plan(replan_prompt)
+            self.original_plan = new_plan
+            self.current_step = 0  # Restart from beginning
+        elif feedback['status'] == 'partial_success':
+            # Adjust plan based on partial success
+            adjustment_prompt = f"""
+            Current plan step: {self.current_step}
+            Partial success details: {feedback['details']}
+            Current state: {feedback['state']}
+
+            Adjust the remaining plan based on the partial success.
+            """
+
+            adjusted_actions = self.llm.adjust_plan(adjustment_prompt)
+            # Update the plan with adjusted actions
+            self.original_plan.action_sequence = (
+                self.original_plan.action_sequence[:self.current_step] +
+                adjusted_actions
+            )
+```
+
+## Deployment Considerations
+
+### Edge vs Cloud Deployment
+- **Cloud**: More powerful models, but network dependency
+- **Edge**: Lower latency, privacy, but limited model size
+- **Hybrid**: Critical planning on edge, complex reasoning in cloud
+
+### Performance Optimization
+- **Caching**: Cache common plans and responses
+- **Prompt Engineering**: Optimize prompts for efficiency
+- **Model Distillation**: Use smaller, faster models for simple tasks
+- **Asynchronous Processing**: Non-blocking plan generation
+
+## Best Practices
+
+### Prompt Engineering
+1. **Clear Instructions**: Provide explicit instructions about expected output format
+2. **Examples**: Include few-shot examples for better performance
+3. **Constraints**: Specify safety and operational constraints
+4. **Context**: Provide sufficient environmental context
+
+### Safety Measures
+1. **Validation**: Always validate LLM-generated plans before execution
+2. **Fallbacks**: Implement safe fallback behaviors
+3. **Monitoring**: Continuously monitor plan execution
+4. **Human Oversight**: Maintain ability for human intervention
+
+### Integration Strategies
+1. **Modular Design**: Keep LLM components separate for easy updates
+2. **Error Handling**: Robust error handling for API failures
+3. **Logging**: Comprehensive logging for debugging and improvement
+4. **Testing**: Extensive testing with various scenarios

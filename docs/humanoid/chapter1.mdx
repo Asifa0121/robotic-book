@@ -1,0 +1,36 @@
+---
+sidebar_position: 2
+---
+
+# Chapter 1: Kinematics, Dynamics, and Bipedal Locomotion
+
+## Kinematics: The Geometry of Motion
+
+**Kinematics** deals with the geometry of motion without considering the forces that cause the motion. For humanoid robots, this involves:
+*   **Forward Kinematics**: Calculating the position and orientation of the robot's end-effectors (e.g., hands, feet) given the joint angles.
+*   **Inverse Kinematics (IK)**: Calculating the joint angles required to achieve a desired position and orientation of an end-effector. This is crucial for controlling a robot's pose and reaching targets.
+*   **Jacobian**: A matrix that relates joint velocities to end-effector velocities, important for understanding robot dexterity and singular configurations.
+
+## Dynamics: Motion and Forces
+
+**Dynamics** is the study of motion in relation to the forces and moments acting on an object. For humanoid robots, this includes:
+*   **Forward Dynamics**: Calculating the resulting accelerations of the robot given the joint torques and external forces.
+*   **Inverse Dynamics**: Calculating the joint torques required to achieve a desired motion (accelerations). This is fundamental for trajectory tracking and force control.
+*   **Mass, Inertia, and Center of Mass (CoM)**: Properties of the robot's links that are essential for dynamic analysis and balance control.
+
+## Bipedal Locomotion: The Challenge of Walking
+
+Bipedal locomotion, or walking on two legs, is one of the most significant challenges in humanoid robotics due to inherent instability.
+
+### Key Concepts in Bipedal Walking:
+*   **Zero Moment Point (ZMP)**: A fundamental concept in bipedal locomotion control. The ZMP is the point on the ground where the net moment of all forces (gravity, inertia, contact forces) acting on the robot is zero. For stable walking, the ZMP must remain within the support polygon (the area defined by the robot's feet in contact with the ground).
+*   **Support Polygon**: The convex hull of all contact points between the robot's feet and the ground.
+*   **Gait Generation**: Planning the sequence of foot placements and body movements to achieve stable and efficient walking. This often involves:
+    *   **Trajectory Optimization**: Calculating optimal joint trajectories.
+    *   **Model Predictive Control (MPC)**: Using a model of the robot to predict future states and optimize control inputs over a receding horizon.
+*   **Balance Control**: Actively adjusting joint torques and foot placements to maintain balance against disturbances.
+
+### Common Bipedal Control Strategies:
+*   **Pattern Generators**: Generating rhythmic joint movements.
+*   **Whole-Body Control**: Coordinating all joints and effectors to achieve complex tasks while maintaining balance and avoiding collisions.
+*   **Compliance Control**: Allowing the robot to react flexibly to external forces, crucial for stable contact and human interaction.

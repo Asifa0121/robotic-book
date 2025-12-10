@@ -1,0 +1,37 @@
+---
+sidebar_position: 2
+---
+
+# Chapter 1: ROS 2 Nodes, Topics, Services, and Actions
+
+## Nodes: The Workers of ROS 2
+
+A **Node** is essentially an executable program that performs a specific task. In a robot system, you might have nodes for:
+*   Reading sensor data (e.g., a camera driver node)
+*   Processing sensor data (e.g., an object detection node)
+*   Controlling motors (e.g., a motor control node)
+*   Path planning (e.g., a navigation node)
+
+Nodes are designed to be modular and reusable.
+
+## Topics: Asynchronous Data Flow
+
+**Topics** are the primary mechanism for asynchronous, many-to-many communication in ROS 2. Nodes publish data (messages) to a topic, and other nodes subscribe to that topic to receive the messages.
+
+*   **Publisher**: A node that sends messages to a topic.
+*   **Subscriber**: A node that receives messages from a topic.
+*   **Messages**: Structured data types (e.g., sensor_msgs/Image, std_msgs/String) that are sent over topics.
+
+## Services: Synchronous Request/Reply
+
+**Services** provide a synchronous request/reply mechanism. A client node sends a request to a service server node and waits for a response. This is useful for operations that need a direct acknowledgment or return value, such as:
+*   Triggering a specific action (e.g., "take a picture")
+*   Querying a parameter (e.g., "get current battery level")
+
+## Actions: Long-Running Tasks with Feedback
+
+**Actions** are built on top of topics and services to handle long-running tasks that require continuous feedback and a final result. This is common in robotics for tasks like:
+*   Moving a robot to a target (with progress updates)
+*   Grasping an object (with feedback on gripper state)
+
+Actions consist of a goal, feedback, and a result.

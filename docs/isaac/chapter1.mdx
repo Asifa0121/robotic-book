@@ -1,0 +1,28 @@
+---
+sidebar_position: 2
+---
+
+# Chapter 1: Isaac Sim Workflows and Isaac ROS Perception
+
+## Isaac Sim Workflows
+
+Developing with Isaac Sim typically involves the following workflow:
+1.  **Scene Authoring**: Creating or importing virtual environments and robot models (e.g., USD files) into Isaac Sim. This can be done via the UI or programmatically.
+2.  **Robot Definition**: Defining the robot's kinematics, dynamics, and attaching sensors. Existing URDF models can often be imported and converted to USD.
+3.  **Simulation Setup**: Configuring physics parameters, adding manipulators, and defining interaction logic.
+4.  **Synthetic Data Generation**: Setting up replicators to automatically generate diverse datasets with ground truth labels for training AI models. This is a key advantage of simulation.
+5.  **ROS 2 Integration**: Connecting Isaac Sim to a ROS 2 graph to enable communication with ROS-based controllers and perception algorithms. This allows "hardware-in-the-loop" testing where the physical robot's software stack can be tested against the virtual robot.
+6.  **Training and Deployment**: Using the generated synthetic data to train AI models and deploying those models back into the simulation or to physical robots.
+
+## Isaac ROS Perception
+
+Isaac ROS provides a suite of ROS 2 packages optimized for GPU acceleration, significantly boosting the performance of common perception tasks.
+
+### Key Isaac ROS Perception Modules:
+*   **Isaac ROS NITROS**: A framework for zero-copy message passing between ROS 2 and NVIDIA's GPU-accelerated libraries, minimizing latency and maximizing throughput.
+*   **Visual SLAM (vSLAM)**: Packages like `Vslam` and `Nvblox` enable robust real-time localization and mapping using camera data. `Nvblox` builds a 3D occupancy map suitable for navigation.
+*   **Object Detection and Tracking**: Using pre-trained models or custom-trained ones with frameworks like `DetectNet` and `TrackNet` for identifying and tracking objects in real-time.
+*   **Segmentation**: Modules for semantic and instance segmentation, allowing robots to understand the different regions and objects in their environment.
+*   **Depth Estimation**: Leveraging neural networks to estimate depth from monocular or stereo cameras, crucial for 3D perception.
+
+These modules accelerate the processing of sensor data, allowing robots to perceive their environment more quickly and accurately, which is critical for complex tasks like autonomous navigation and human-robot interaction in humanoid systems.

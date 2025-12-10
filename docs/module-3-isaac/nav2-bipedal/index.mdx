@@ -1,0 +1,297 @@
+---
+sidebar_position: 3
+title: 'Nav2 & Bipedal Path Planning'
+---
+
+# Nav2 & Bipedal Path Planning
+
+## Introduction to Navigation in Complex Terrain
+
+Navigation for bipedal robots presents unique challenges compared to wheeled robots. Unlike wheeled platforms that can navigate on any flat surface, bipedal robots require careful planning to find stable footholds and maintain balance throughout their motion. This chapter explores the adaptation of the Navigation2 stack for bipedal robotics and specialized path planning algorithms.
+
+## Nav2 Architecture Overview
+
+### Core Components
+Navigation2 consists of several key components that work together:
+- **Lifecycle Manager**: Manages the state of navigation components
+- **Map Server**: Provides map data to the navigation system
+- **Local and Global Costmaps**: Represent obstacles and navigation space
+- **Global Planner**: Computes long-term paths
+- **Local Planner**: Executes short-term motion control
+- **Controller**: Transforms plans into robot commands
+
+### Bipedal-Specific Considerations
+Bipedal robots require additional considerations in navigation:
+- **Stability constraints**: Maintaining balance during movement
+- **Foothold planning**: Identifying stable contact points
+- **Terrain analysis**: Evaluating surface properties
+- **Dynamic balance**: Adjusting gait in real-time
+
+## 3D Navigation for Bipedal Robots
+
+### Multi-Layer Costmaps
+Traditional 2D costmaps are insufficient for bipedal navigation. Instead, we use multi-layer costmaps:
+- **Obstacle Layer**: Traditional obstacle avoidance
+- **Terrain Layer**: Surface stability assessment
+- **Foothold Layer**: Identification of stable contact points
+- **Dynamic Stability Layer**: Balance constraint mapping
+
+### 3D Path Planning
+```python
+# Example 3D costmap configuration
+costmap_3d:
+  global_frame: map
+  robot_base_frame: base_link
+  update_frequency: 5.0
+  publish_frequency: 2.0
+  static_map: true
+  rolling_window: false
+  resolution: 0.05  # Higher resolution for precise footholds
+  plugins:
+    - {name: static_layer, type: "nav2_costmap_2d::StaticLayer"}
+    - {name: obstacle_layer, type: "nav2_costmap_2d::ObstacleLayer"}
+    - {name: terrain_layer, type: "bipedal_nav::TerrainLayer"}
+    - {name: inflation_layer, type: "nav2_costmap_2d::InflationLayer"}
+```
+
+## Bipedal Path Planning Algorithms
+
+### Footstep Planning
+Footstep planners generate sequences of foot placements that ensure:
+- **Kinematic feasibility**: Reachable by robot's leg workspace
+- **Stability**: Maintaining center of mass within support polygon
+- **Terrain suitability**: Stable surface for contact
+
+#### Common Footstep Planning Approaches:
+1. **Grid-based Search**: Discretized search in foot placement space
+2. **Sampling-based**: RRT and PRM variants for complex terrain
+3. **Optimization-based**: Trajectory optimization approaches
+
+### Center of Mass Trajectory Planning
+For stable bipedal locomotion, the center of mass trajectory must satisfy:
+- **Zero Moment Point (ZMP) constraints**: Maintaining balance
+- **Capture Point conditions**: Ensuring dynamic stability
+- **Footstep timing**: Coordinated with foot placement
+
+```python
+class BipedalPathPlanner:
+    def __init__(self):
+        self.footstep_planner = FootstepPlanner()
+        self.com_planner = COMTrajectoryPlanner()
+        self.stability_checker = StabilityChecker()
+
+    def plan_path(self, start_pose, goal_pose, costmap):
+        # Plan footstep sequence
+        footsteps = self.footstep_planner.plan(
+            start_pose, goal_pose, costmap)
+
+        # Generate CoM trajectory
+        com_trajectory = self.com_planner.plan(footsteps)
+
+        # Verify stability
+        if self.stability_checker.is_stable(com_trajectory):
+            return footsteps, com_trajectory
+        else:
+            # Plan alternative path
+            return self.replan_with_constraints(
+                start_pose, goal_pose, costmap)
+```
+
+## Nav2 Custom Plugins for Bipedal Robots
+
+### Custom Global Planner
+A custom global planner for bipedal robots might consider:
+- **Traversability analysis**: Surface properties and stability
+- **Energy efficiency**: Gait optimization for battery life
+- **Time optimality**: Minimizing path execution time
+- **Stability margins**: Maintaining safety buffers
+
+```cpp
+class BipedalGlobalPlanner : public nav2_core::GlobalPlanner
+{
+public:
+    void configure(
+        const rclcpp_lifecycle::LifecycleNode::SharedPtr node,
+        std::string name,
+        std::shared_ptr<tf2_ros::Buffer> tf,
+        std::shared_ptr<nav2_costmap_2d::Costmap2DROS> costmap_ros) override
+    {
+        // Custom configuration for bipedal navigation
+        node_ = node;
+        name_ = name;
+        tf_ = tf;
+        costmap_ = costmap_ros->getCostmap();
+
+        // Initialize bipedal-specific components
+        traversability_analyzer_ = std::make_unique<TraversabilityAnalyzer>();
+        stability_checker_ = std::make_unique<StabilityChecker>();
+    }
+
+    nav_msgs::msg::Path createPlan(
+        const geometry_msgs::msg::PoseStamped & start,
+        const geometry_msgs::msg::PoseStamped & goal) override
+    {
+        // Implement bipedal-aware path planning
+        // Consider terrain stability, foothold availability
+        // Generate footstep plan instead of simple poses
+    }
+};
+```
+
+### Custom Local Planner
+The local planner for bipedal robots must:
+- **Track footstep plans**: Follow planned footstep sequence
+- **Maintain balance**: Adjust gait parameters in real-time
+- **Handle disturbances**: Recover from unexpected perturbations
+- **Coordinate with controller**: Interface with low-level control
+
+## Terrain Analysis and Classification
+
+### Surface Property Detection
+Robots must analyze terrain properties to ensure safe navigation:
+- **Friction coefficient**: Determines slip potential
+- **Surface hardness**: Affects foot placement stability
+- **Obstacle height**: Determines step-over capability
+- **Surface texture**: Influences grip quality
+
+### Real-time Terrain Mapping
+```python
+class TerrainAnalyzer:
+    def __init__(self):
+        self.surface_classifier = SurfaceClassifier()
+        self.stability_estimator = StabilityEstimator()
+
+    def analyze_terrain(self, pointcloud, camera_data):
+        # Classify surface types
+        surface_types = self.surface_classifier.classify(pointcloud)
+
+        # Estimate stability for each surface
+        stability_map = self.stability_estimator.estimate(
+            surface_types, pointcloud)
+
+        # Generate traversability costmap
+        traversability_map = self.generate_costmap(
+            stability_map, surface_types)
+
+        return traversability_map
+```
+
+## Stability and Balance Control
+
+### Zero Moment Point (ZMP) Planning
+The ZMP is critical for bipedal stability:
+- **ZMP calculation**: Based on robot dynamics and foot placement
+- **ZMP reference trajectory**: Planned to maintain stability
+- **Balance feedback**: Adjustments based on sensed ZMP
+
+### Capture Point Planning
+The capture point represents where the robot must step to come to rest:
+- **Current capture point**: Calculated from current state
+- **Desired capture point**: Planned for future stability
+- **Step timing**: Coordinated with capture point dynamics
+
+## Integration with Existing Navigation Stack
+
+### Nav2 Configuration for Bipedal Robots
+```yaml
+# bipedal_navigation_params.yaml
+bt_navigator:
+  ros__parameters:
+    use_sim_time: True
+    global_frame: map
+    robot_base_frame: base_link
+    odom_topic: /odom
+    default_bt_xml_filename: "bipedal_navigator.xml"
+    plugin_lib_names:
+      - nav2_compute_path_to_pose_action
+      - nav2_follow_path_action
+      - nav2_back_up_action
+      - nav2_spin_action
+      - nav2_wait_action
+      - nav2_assisted_teleop_action
+      - nav2_clear_entire_costmap_service
+      - nav2_is_stuck_condition
+      - nav2_goal_reached_condition
+      - nav2_goal_updated_condition
+      - nav2_initial_pose_received_condition
+      - nav2_reinitialize_global_localization_service
+      - nav2_rate_controller
+      - nav2_distance_controller
+      - nav2_speed_controller
+      - nav2_truncate_path_action
+      - nav2_goal_updater_node
+      - nav2_recovery_node
+      - nav2_pipeline_sequence
+      - nav2_round_robin_node
+      - nav2_transform_available_condition
+      - nav2_time_expired_condition
+      - nav2_path_expiring_timer_condition
+      - nav2_distance_traveled_condition
+      - nav2_single_trigger
+      - nav2_is_path_valid_condition
+
+controller_server:
+  ros__parameters:
+    use_sim_time: True
+    controller_frequency: 20.0
+    min_x_velocity_threshold: 0.001
+    min_y_velocity_threshold: 0.5
+    min_theta_velocity_threshold: 0.001
+    progress_checker_plugin: "progress_checker"
+    goal_checker_plugin: "goal_checker"
+    controller_plugins: ["BipedalController"]
+
+    BipedalController:
+      plugin: "bipedal_nav_controllers::BipedalMPPICtrl"
+      # Bipedal-specific parameters
+      max_step_length: 0.3
+      min_step_length: 0.1
+      step_timing: 0.8
+      balance_margin: 0.05
+```
+
+## Simulation and Testing
+
+### Gazebo Integration
+Testing bipedal navigation in simulation requires:
+- **Accurate physics models**: Realistic contact dynamics
+- **Terrain variety**: Multiple surface types
+- **Sensor simulation**: Realistic sensor models
+- **Controller integration**: Full control stack simulation
+
+### Isaac Sim for Bipedal Navigation
+NVIDIA Isaac Sim provides advanced capabilities:
+- **High-fidelity physics**: Accurate contact modeling
+- **Photorealistic rendering**: Realistic perception simulation
+- **Large-scale environments**: Complex terrain simulation
+- **Multi-robot scenarios**: Coordination testing
+
+## Performance Optimization
+
+### Computational Efficiency
+Bipedal path planning is computationally intensive:
+- **Hierarchical planning**: Coarse-to-fine approach
+- **Predictive caching**: Pre-compute likely paths
+- **Parallel processing**: Utilize multi-core systems
+- **GPU acceleration**: Offload computations to GPU
+
+### Real-time Considerations
+For real-time operation:
+- **Planning frequency**: Balance between responsiveness and computation
+- **Look-ahead distance**: Optimize for current and future stability
+- **Fallback strategies**: Safe behaviors when planning fails
+- **Interruptible planning**: Ability to replan quickly
+
+## Best Practices
+
+### Safety Considerations
+1. **Conservative planning**: Maintain stability margins
+2. **Fallback behaviors**: Safe stopping procedures
+3. **Sensor validation**: Verify sensor data quality
+4. **Emergency procedures**: Immediate stop capabilities
+
+### Performance Tuning
+1. **Parameter optimization**: Tune for specific robot dynamics
+2. **Terrain adaptation**: Adjust for different surface types
+3. **Energy efficiency**: Optimize for battery-powered robots
+4. **Robustness**: Handle sensor noise and uncertainty

@@ -1,0 +1,239 @@
+---
+sidebar_position: 2
+title: 'Isaac ROS (Perception & Navigation)'
+---
+
+# Isaac ROS (Perception & Navigation)
+
+## Introduction to Isaac ROS
+
+Isaac ROS is NVIDIA's collection of hardware-accelerated perception and navigation packages that bridge the gap between NVIDIA's AI and robotics platforms and the Robot Operating System (ROS). These packages leverage NVIDIA's GPU computing capabilities to accelerate critical robotics functions like perception, mapping, and navigation.
+
+## Core Isaac ROS Packages
+
+### Isaac ROS Apriltag
+Detects AprilTag fiducial markers for accurate pose estimation:
+- GPU-accelerated detection
+- Sub-millimeter accuracy
+- Real-time performance
+- Integration with calibration tools
+
+```python
+# Example usage
+from isaac_ros_apriltag_interfaces.msg import AprilTagDetectionArray
+
+def apriltag_callback(msg):
+    for detection in msg.detections:
+        print(f"Tag ID: {detection.id}, Pose: {detection.pose}")
+```
+
+### Isaac ROS Stereo DNN
+Performs stereo vision and deep neural network inference:
+- Real-time stereo depth estimation
+- Object detection and segmentation
+- Multi-task neural networks
+- Hardware acceleration on Jetson and discrete GPUs
+
+### Isaac ROS Visual SLAM
+Visual Simultaneous Localization and Mapping:
+- GPU-accelerated feature tracking
+- Loop closure detection
+- Map optimization
+- Real-time 6DOF pose estimation
+
+## Perception Pipeline
+
+### Image Acquisition
+Isaac ROS provides optimized image acquisition from:
+- USB3 Vision cameras
+- GigE Vision cameras
+- CSI cameras (Jetson platforms)
+- Multi-camera synchronization
+
+### Hardware Acceleration
+- **CUDA**: GPU-accelerated image processing
+- **TensorRT**: Optimized neural network inference
+- **Video Processing Units**: Hardware video encoding/decoding
+- **Hardware Image Signal Processing**: ISP acceleration
+
+### Stereo Vision
+```python
+# Stereo processing example
+from stereo_msgs.msg import DisparityImage
+from sensor_msgs.msg import Image
+
+class StereoProcessor:
+    def __init__(self):
+        self.left_sub = rospy.Subscriber('/camera/left/image_rect', Image, self.left_callback)
+        self.right_sub = rospy.Subscriber('/camera/right/image_rect', Image, self.right_callback)
+        self.disparity_pub = rospy.Publisher('/disparity', DisparityImage, queue_size=1)
+
+    def process_stereo(self, left_img, right_img):
+        # GPU-accelerated stereo processing
+        disparity = self.compute_disparity_gpu(left_img, right_img)
+        self.disparity_pub.publish(disparity)
+```
+
+## Navigation Stack Integration
+
+### Isaac ROS Navigation
+NVIDIA's navigation stack includes:
+- **Global Planner**: GPU-accelerated path planning
+- **Local Planner**: Dynamic obstacle avoidance
+- **Costmap**: 3D costmap generation
+- **Recovery Behaviors**: Advanced recovery strategies
+
+### GPU-Accelerated Path Planning
+- **A* Algorithm**: Optimized for GPU execution
+- **Dijkstra**: Shortest path computation
+- **RRT variants**: Sampling-based planning
+- **Trajectory Optimization**: Smooth path generation
+
+### Example Navigation Setup
+```yaml
+# navigation.yaml
+planner_server:
+  ros__parameters:
+    expected_planner_frequency: 20.0
+    use_sim_time: true
+    planner_plugins: ["GridBased"]
+    GridBased:
+      plugin: "nav2_navfn_planner/NavfnPlanner"
+      tolerance: 0.5
+      use_astar: false
+      allow_unknown: true
+
+controller_server:
+  ros__parameters:
+    controller_frequency: 20.0
+    min_x_velocity_threshold: 0.001
+    min_y_velocity_threshold: 0.5
+    min_theta_velocity_threshold: 0.001
+    controller_plugins: ["FollowPath"]
+
+    FollowPath:
+      plugin: "nav2_mppi_controller/MPPICtrl"
+      time_steps: 50
+      model_dt: 0.05
+      batch_size: 2048
+      vx_std: 0.2
+      vy_std: 0.15
+      wz_std: 0.3
+      vx_max: 0.5
+      vx_min: -0.25
+      vy_max: 0.3
+      wz_max: 0.6
+      vx_samples: 5
+      vy_samples: 5
+      wz_samples: 5
+      xy_goal_tolerance: 0.25
+      yaw_goal_tolerance: 0.25
+      stateful: true
+      motion_model: "DiffDrive"
+      visualize_mpc_solution: true
+```
+
+## Perception Algorithms
+
+### Object Detection and Tracking
+- **YOLO**: Real-time object detection
+- **DeepSORT**: Multi-object tracking
+- **CenterTrack**: Center-based tracking
+- **PointPillars**: 3D object detection
+
+### Semantic Segmentation
+- **DeepLab**: Pixel-level segmentation
+- **UNet**: Medical and general segmentation
+- **HRNet**: High-resolution networks
+- **Segment Anything**: Foundation models
+
+### Depth Estimation
+- **Stereo Depth**: Traditional stereo algorithms
+- **Monocular Depth**: Learning-based depth
+- **LiDAR Fusion**: Multi-sensor depth
+- **ToF Integration**: Time-of-flight sensors
+
+## Hardware Integration
+
+### Jetson Platform Support
+Isaac ROS is optimized for NVIDIA Jetson platforms:
+- **Jetson Orin**: Latest generation AI performance
+- **Jetson Xavier**: High-performance computing
+- **Jetson Nano**: Entry-level AI acceleration
+- **Hardware Abstraction**: Unified API across platforms
+
+### Drive Platform Integration
+- **NVIDIA Drive**: Autonomous vehicle platform
+- **Sensor Fusion**: Multi-modal sensor integration
+- **Real-time Processing**: Deterministic performance
+- **Safety Features**: ISO 26262 compliance features
+
+## Performance Optimization
+
+### GPU Memory Management
+- **Unified Memory**: Automatic memory management
+- **Memory Pooling**: Reduced allocation overhead
+- **Asynchronous Processing**: Non-blocking operations
+- **Memory Bandwidth Optimization**: Efficient data transfers
+
+### Pipeline Optimization
+- **Node Composition**: Reduced inter-process communication
+- **Zero-Copy Transfers**: Direct GPU memory access
+- **Batch Processing**: Increased throughput
+- **Threading Models**: Efficient concurrency
+
+## Integration Examples
+
+### Perception Pipeline Example
+```python
+import rclpy
+from rclpy.node import Node
+from sensor_msgs.msg import Image
+from vision_msgs.msg import Detection2DArray
+from isaac_ros_visual_slam_msgs.msg import VisualSlamStatus
+
+class PerceptionPipeline(Node):
+    def __init__(self):
+        super().__init__('perception_pipeline')
+
+        # Subscribe to camera topics
+        self.image_sub = self.create_subscription(
+            Image, '/camera/image_raw', self.image_callback, 10)
+
+        # Publish detection results
+        self.detection_pub = self.create_publisher(
+            Detection2DArray, '/detections', 10)
+
+        # Initialize Isaac ROS perception nodes
+        self.initialize_perception_nodes()
+
+    def image_callback(self, msg):
+        # Process image with Isaac ROS perception
+        detections = self.run_object_detection(msg)
+        self.detection_pub.publish(detections)
+
+    def run_object_detection(self, image_msg):
+        # GPU-accelerated object detection
+        # using TensorRT optimized models
+        pass
+```
+
+## Best Practices
+
+### Performance Considerations
+1. **GPU Utilization**: Monitor and optimize GPU usage
+2. **Memory Management**: Efficient memory allocation
+3. **Pipeline Design**: Optimize data flow between nodes
+4. **Threading**: Use appropriate threading models
+
+### Development Practices
+1. **Modular Design**: Keep components independent
+2. **Parameter Configuration**: Use ROS parameters for flexibility
+3. **Logging and Monitoring**: Implement comprehensive logging
+4. **Testing**: Validate with both simulated and real data
+
+### Hardware Optimization
+1. **Platform Selection**: Choose appropriate Jetson platform
+2. **Power Management**: Optimize for power constraints
+3. **Thermal Management**: Consider cooling requirements
+4. **Connectivity**: Plan for sensor and communication interfaces

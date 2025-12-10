@@ -1,0 +1,44 @@
+---
+sidebar_position: 7
+---
+
+# Capstone Project: The Autonomous Humanoid
+
+## Project Goal
+
+The capstone project brings together all the concepts learned throughout the book to build a simulated autonomous humanoid robot capable of understanding natural language commands, navigating its environment, detecting objects, and performing simple manipulation tasks.
+
+## Scenario: The Intelligent Assistant
+
+Imagine a humanoid robot in a simulated home environment. The user gives a command like: "Robot, please go to the kitchen, find the red cup on the table, and bring it to me in the living room."
+
+The robot should then:
+1.  **Understand the natural language command**: Decompose "go to the kitchen", "find the red cup on the table", and "bring it to me in the living room".
+2.  **Navigate autonomously**: Use SLAM (Simultaneous Localization and Mapping) and path planning to reach the kitchen.
+3.  **Perceive the environment**: Use computer vision to identify the table and the red cup.
+4.  **Perform manipulation**: Approach the table, grasp the red cup, and then navigate to the living room.
+5.  **Deliver the object**: Place the red cup in front of the user.
+
+## Key Technologies Utilized
+
+*   **ROS 2**: For inter-process communication, managing robot components, and integrating various modules.
+*   **Gazebo/Unity**: For simulating the home environment and the humanoid robot, including physics and sensor data.
+*   **NVIDIA Isaac**: Isaac Sim for high-fidelity simulation and Isaac ROS for accelerated perception (e.g., object detection, VSLAM).
+*   **Vision-Language-Action (VLA) Pipeline**:
+    *   **Speech-to-Text**: Using a module like Whisper for converting voice commands into text.
+    *   **LLM for Task Planning**: Utilizing an LLM (e.g., GPT) to interpret the text command, break it down into sub-goals, and generate a sequence of robot actions (e.g., navigation commands, manipulation primitives).
+    *   **Visual Grounding**: Linking objects mentioned in the command (e.g., "red cup", "table", "kitchen", "living room") to their visual counterparts in the simulated environment.
+*   **Humanoid Control**: Algorithms for bipedal locomotion, balance control, and inverse kinematics for arm manipulation.
+
+## Project Structure (High-Level)
+
+The project will typically be structured as a collection of ROS 2 packages, each handling a specific functionality:
+
+*   **`humanoid_bringup`**: Launch files and robot description (URDF/SDF).
+*   **`humanoid_perception`**: ROS 2 nodes for camera, LiDAR, and IMU processing, object detection, and scene understanding (possibly using Isaac ROS).
+*   **`humanoid_navigation`**: ROS 2 nodes for SLAM, global and local path planning (e.g., Nav2 for humanoids).
+*   **`humanoid_manipulation`**: ROS 2 nodes for arm control, grasping, and inverse kinematics.
+*   **`humanoid_vla`**: ROS 2 nodes integrating speech recognition, LLM-based task planning, and action execution.
+*   **`humanoid_interface`**: User interface (e.g., a simple web interface or RVIZ) to send commands and visualize robot status.
+
+This capstone project provides a practical experience in integrating diverse robotic and AI technologies to create an intelligent humanoid agent.

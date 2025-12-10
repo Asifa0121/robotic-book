@@ -1,0 +1,69 @@
+---
+sidebar_position: 2
+title: 'URDF for Humanoids'
+---
+
+# URDF for Humanoids
+
+## Understanding URDF
+
+URDF (Unified Robot Description Format) is an XML-based format used to describe robot models in ROS. For humanoid robots, URDF is essential for defining the physical structure, kinematics, and dynamics.
+
+## URDF Structure for Humanoids
+
+Humanoid robots require special considerations in their URDF files due to their complex multi-limb structure:
+
+### Links
+Links represent the rigid bodies of the robot. For humanoids, typical links include:
+- Torso
+- Head
+- Arms (upper arm, lower arm, hand)
+- Legs (upper leg, lower leg, foot)
+
+### Joints
+Joints connect links and define the degrees of freedom. Humanoid joints include:
+- Revolute joints for rotational movement
+- Continuous joints for unlimited rotation
+- Fixed joints for static connections
+
+## Sample Humanoid URDF
+
+```xml
+<?xml version="1.0"?>
+<robot name="humanoid_robot">
+  <!-- Base link -->
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <box size="0.2 0.1 0.1"/>
+      </geometry>
+    </visual>
+  </link>
+
+  <!-- Torso -->
+  <link name="torso">
+    <visual>
+      <geometry>
+        <box size="0.3 0.2 0.5"/>
+      </geometry>
+    </visual>
+  </link>
+
+  <joint name="base_to_torso" type="fixed">
+    <parent link="base_link"/>
+    <child link="torso"/>
+    <origin xyz="0 0 0.3"/>
+  </joint>
+
+  <!-- Additional links and joints for arms, legs, head -->
+  <!-- ... -->
+</robot>
+```
+
+## Kinematics for Humanoids
+
+Forward and inverse kinematics are crucial for humanoid locomotion and manipulation. URDF provides the foundation for kinematic calculations using tools like KDL and MoveIt.
+
+## Visualization and Debugging
+
+Use RViz and the robot state publisher to visualize your humanoid URDF and debug kinematic chains.

@@ -1,0 +1,45 @@
+---
+sidebar_position: 1
+title: 'ROS2 Fundamentals'
+---
+
+# ROS2 Fundamentals
+
+## Introduction to ROS 2
+
+ROS 2 (Robot Operating System 2) is the next generation robotics middleware designed for building robotic applications. Unlike its predecessor, ROS 2 is built from the ground up to be suitable for commercial and industrial applications with improved security, reliability, and scalability.
+
+## Key Concepts
+
+### Nodes
+Nodes are the fundamental building blocks of ROS 2 applications. Each node performs a specific task and communicates with other nodes through topics, services, and actions.
+
+### Topics and Publishers/Subscribers
+Topics enable asynchronous communication between nodes using a publish-subscribe pattern. Publishers send messages to topics, while subscribers receive messages from topics.
+
+### Services and Actions
+Services provide synchronous request-response communication, while actions offer goal-oriented communication with feedback and status updates.
+
+### Parameters
+Parameters allow nodes to be configured dynamically at runtime.
+
+## Installation and Setup
+
+To install ROS 2, follow the official installation guide for your operating system. Popular distributions include Humble Hawksbill (LTS) and Iron Irwini.
+
+## Basic Commands
+
+Common ROS 2 commands include:
+- `ros2 run`: Run a node
+- `ros2 launch`: Launch multiple nodes at once
+- `ros2 topic`: Interact with topics
+- `ros2 service`: Interact with services
+- `ros2 param`: Manage parameters
+
+## Creating Your First ROS 2 Package
+
+```bash
+ros2 pkg create --build-type ament_python my_robot_package
+```
+
+This creates a basic package structure that you can expand upon for your robot applications.

@@ -1,0 +1,199 @@
+---
+sidebar_position: 1
+title: 'Isaac Sim'
+---
+
+# Isaac Sim
+
+## Introduction to Isaac Sim
+
+Isaac Sim is NVIDIA's reference application for simulating robotics applications. Built on the Omniverse platform, it provides high-fidelity physics simulation, photorealistic rendering, and seamless integration with AI training frameworks. Isaac Sim is specifically designed for developing and testing complex robotics applications including manipulation, navigation, and perception tasks.
+
+## Core Architecture
+
+### Omniverse Foundation
+Isaac Sim is built on NVIDIA Omniverse, which provides:
+- Real-time collaborative 3D design platform
+- Physically accurate simulation capabilities
+- Photorealistic rendering
+- USD (Universal Scene Description) for scene representation
+
+### Physics Engine
+- **PhysX**: NVIDIA's physics engine for accurate collision detection and response
+- **Material properties**: Realistic friction, restitution, and damping parameters
+- **Articulation system**: Support for complex kinematic and dynamic chains
+- **Multi-body dynamics**: Advanced rigid body and soft body physics
+
+### Rendering Pipeline
+- **RTX real-time ray tracing**: Photorealistic rendering with global illumination
+- **DLSS (Deep Learning Super Sampling)**: AI-enhanced rendering performance
+- **MaterialX**: Advanced material definition and sharing
+- **HDR/LDR rendering**: Support for high dynamic range environments
+
+## Installation and Setup
+
+### Prerequisites
+- NVIDIA GPU with RTX technology (recommended)
+- CUDA-compatible GPU
+- Omniverse Nucleus server (for collaborative features)
+- Isaac Sim application
+
+### Docker Installation
+```bash
+docker pull nvcr.io/nvidia/isaac-sim:latest
+docker run --gpus all -it --rm \
+  --network=host \
+  --env NVIDIA_VISIBLE_DEVICES=all \
+  --env NVIDIA_DRIVER_CAPABILITIES=all \
+  --volume $(pwd)/workspace:/workspace/isaac-sim \
+  --volume /tmp/.X11-unix:/tmp/.X11-unix:rw \
+  --env DISPLAY=$DISPLAY \
+  --device /dev/dri:/dev/dri \
+  --device /dev/snd \
+  nvcr.io/nvidia/isaac-sim:latest
+```
+
+## Creating Simulation Environments
+
+### USD Scene Composition
+```python
+import omni
+from pxr import Usd, UsdGeom, Gf
+
+# Create a new USD stage
+stage = omni.usd.get_context().get_stage()
+
+# Create world prim
+world = UsdGeom.Xform.Define(stage, "/World")
+```
+
+### Robot Definition
+Robots in Isaac Sim are typically defined using USD format with:
+- Kinematic chains
+- Joint limits and properties
+- Collision meshes
+- Visual meshes
+- Sensor placements
+
+### Environment Creation
+- **Asset Library**: Access to pre-built environments and objects
+- **Procedural Generation**: Algorithmic environment creation
+- **Custom Environments**: Import from CAD models
+- **Parameterization**: Configurable environment parameters
+
+## Isaac Sim Python API
+
+### Basic Robot Control
+```python
+from omni.isaac.core import World
+from omni.isaac.core.utils.nucleus import get_assets_root_path
+from omni.isaac.core.utils.stage import add_reference_to_stage
+
+# Initialize world
+world = World(stage_units_in_meters=1.0)
+
+# Load robot
+asset_path = get_assets_root_path() + "/Isaac/Robots/Franka/franka_alt_fingers.usd"
+add_reference_to_stage(usd_path=asset_path, prim_path="/World/Robot")
+
+# Reset and step simulation
+world.reset()
+for i in range(100):
+    world.step(render=True)
+```
+
+### Sensor Integration
+Isaac Sim provides realistic sensor simulation:
+- **RGB Cameras**: High-fidelity image sensors
+- **Depth Sensors**: Accurate depth measurement
+- **LIDAR**: 2D and 3D LiDAR simulation
+- **IMU**: Inertial measurement units
+- **Force/Torque Sensors**: Joint and end-effector sensors
+
+### Physics Manipulation
+```python
+from omni.isaac.core.objects import DynamicCuboid
+
+# Create dynamic objects
+cube = world.scene.add(
+    DynamicCuboid(
+        prim_path="/World/Cube",
+        name="cube",
+        position=[0.5, 0.5, 0.5],
+        size=0.1,
+        mass=0.5
+    )
+)
+```
+
+## AI Training Integration
+
+### Reinforcement Learning
+Isaac Sim integrates with popular RL frameworks:
+- **RSL-RL**: Rapid Skill Learning for Robotics
+- **Isaac Gym**: GPU-accelerated RL environments
+- **Stable-Baselines3**: Popular RL algorithms
+
+### Synthetic Data Generation
+- **Domain Randomization**: Vary environment parameters for robustness
+- **Annotation Generation**: Automatic ground truth labels
+- **Multi-modal Data**: RGB, depth, semantic segmentation
+- **Sensor Noise Models**: Realistic sensor imperfections
+
+### Example: Training a Manipulation Task
+```python
+import torch
+from rsl_rl.runners import OnPolicyRunner
+from omni.isaac.gym.tasks import isaacgym_task_map
+from omni.isaac.gym.envs import create_env
+
+# Create Isaac Gym environment
+env = create_env("PickPlace", {"num_envs": 4096, "envSpacing": 2.5})
+
+# Initialize RL agent
+runner = OnPolicyRunner(env, train_cfg, log_dir=log_dir, device=device)
+
+# Train the agent
+runner.learn(num_learning_iterations=2000)
+```
+
+## Advanced Features
+
+### Multi-Robot Simulation
+- **Scalable Simulation**: Thousands of robots in parallel
+- **Inter-robot Interaction**: Collision and communication modeling
+- **Distributed Computing**: Multi-GPU and multi-node simulation
+
+### Perception Simulation
+- **Synthetic Data Generation**: Massive datasets for training
+- **Sensor Fusion**: Multiple sensor modalities
+- **Occlusion Handling**: Realistic sensor limitations
+- **Weather Effects**: Lighting and atmospheric variations
+
+### Physics Customization
+- **Custom Materials**: Advanced material properties
+- **Fluid Simulation**: Liquid and gas interactions
+- **Deformable Objects**: Soft body physics
+- **Contact Modeling**: Advanced friction and compliance
+
+## Performance Optimization
+
+### GPU Acceleration
+- **Multi-GPU Support**: Scale across multiple GPUs
+- **Physics Parallelization**: Parallel processing of physics calculations
+- **Rendering Optimization**: Efficient scene rendering
+- **Memory Management**: Optimized GPU memory usage
+
+### Scene Optimization
+- **Level of Detail**: Automatic complexity adjustment
+- **Culling Systems**: Frustum and occlusion culling
+- **Instancing**: Efficient rendering of similar objects
+- **Lighting Optimization**: Efficient illumination calculations
+
+## Best Practices
+
+1. **Validation**: Compare simulation results with real-world data
+2. **Domain Randomization**: Vary parameters for robust AI models
+3. **Physics Tuning**: Calibrate parameters for accuracy
+4. **Performance Monitoring**: Track simulation metrics
+5. **Documentation**: Maintain clear simulation assumptions
