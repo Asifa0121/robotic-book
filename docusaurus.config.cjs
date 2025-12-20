@@ -53,6 +53,10 @@ const config = {
     ],
   ],
 
+  plugins: [
+    './src/plugins/docusaurus-chatbot-plugin',
+  ],
+
   themeConfig: {
     // Replace with your project's social card
     image: 'img/docusaurus-social-card.jpg',
@@ -127,6 +131,9 @@ const config = {
     prism: {
       theme: prismThemes.github,
       darkTheme: prismThemes.dracula,
+    },
+    chatbot: {
+      backendUrl: process.env.BACKEND_URL || 'http://localhost:8000',
     },
   },
 };

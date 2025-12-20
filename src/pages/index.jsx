@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Layout from '@theme/Layout';
+import SimpleChatbot from '@site/src/components/SimpleChatbot/SimpleChatbot';
 import styles from './index.module.css';
 
 const HomepageHeader = () => {
@@ -257,6 +258,12 @@ export default function Home() {
         <BookOverview />
         <ModulesGrid />
         <CourseOutcomes />
+        <div style={{ padding: '2rem 0' }}>
+          <div className="container">
+            <h2>Ask the AI Assistant</h2>
+            <SimpleChatbot />
+          </div>
+        </div>
         <CTASection />
       </main>
       <Footer />
